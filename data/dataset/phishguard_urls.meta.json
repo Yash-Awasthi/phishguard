@@ -1,0 +1,74 @@
+{
+  "created_at": "2026-12-17T12:43:16Z",
+  "rows": 414931,
+  "benign": 211085,
+  "phishing": 203846,
+  "sources": [
+    {
+      "key": "openphish",
+      "name": "OpenPhish public feed",
+      "url": "https://openphish.com/feed.txt",
+      "rows": 88,
+      "captured_at": "2026-12-17T12:43:10Z",
+      "note": "Live phishing URLs, captured as a snapshot.",
+      "license": "Public feed, free community edition; see openphish.com"
+    },
+    {
+      "key": "phishing_database",
+      "name": "Phishing.Database active links",
+      "url": "https://raw.githubusercontent.com/mitchellkrogza/Phishing.Database/master/phishing-links-ACTIVE.txt",
+      "rows": 90000,
+      "captured_at": "2026-12-17T12:43:10Z",
+      "note": "Active full phishing URLs with paths and query strings, aggregated from public feeds (PhishTank, OpenPhish, URLhaus and others); http/https only, bare domains excluded, sampled with a per-domain cap.",
+      "license": "Public repository; see repository license"
+    },
+    {
+      "key": "jpcert",
+      "name": "JPCERT/CC phishing URL list",
+      "url": "https://github.com/JPCERTCC/phishurl-list",
+      "rows": 50000,
+      "captured_at": "2026-12-17T12:43:10Z",
+      "note": "Monthly CSV files of reported phishing URLs (date, URL, description), 2019 to present; full URLs only, bare domains excluded, sampled with a per-domain cap.",
+      "license": "Public research dataset from JPCERT/CC; see the repository README"
+    },
+    {
+      "key": "phiusiil",
+      "name": "PhiUSIIL Phishing URL Dataset",
+      "url": "https://raw.githubusercontent.com/elaaatif/DATA-MINING-PhiUSIIL-Phishing-URL/main/PhiUSIIL_Phishing_URL_Dataset.csv",
+      "rows": 13758,
+      "captured_at": "2026-12-17T12:43:10Z",
+      "note": "Labelled URL set (134,850 legitimate and 100,945 phishing after cleaning). Phishing rows with a path or query are used; legitimate rows are root URLs only.",
+      "license": "Public research dataset (Prasad & Chandra, Computers & Security 2023); see the GitHub repository"
+    },
+    {
+      "key": "phreshphish",
+      "name": "PhreshPhish real-world phishing dataset",
+      "url": "https://huggingface.co/datasets/phreshphish/phreshphish",
+      "rows": 210000,
+      "captured_at": "2026-12-17T12:43:10Z",
+      "note": "Real-world URLs collected 2024-2025 with matching HTML. Save a URL-and-label export as data/raw/phreshphish_test.csv (columns url,label) to include it; the file is not fetched automatically because the full Parquet split includes 36 GB of HTML. Benign pages carry real paths and https, and phishing rows are page URLs rather than bare domains.",
+      "license": "CC BY 4.0 (Dalton et al., PhreshPhish, arXiv:2507.10854)"
+    },
+    {
+      "key": "tranco_links",
+      "name": "Tranco top sites homepages (linked pages)",
+      "url": "https://tranco-list.eu/top-1m.csv.zip",
+      "rows": 11085,
+      "captured_at": "2026-12-17T12:43:10Z",
+      "note": "Same-site links found on the homepages of top Tranco domains, fetched once with bounded time and response size. Gives the model realistic benign paths and query strings instead of root pages only.",
+      "license": "Research ranking, freely available; see tranco-list.eu"
+    },
+    {
+      "key": "tranco",
+      "name": "Tranco top sites list (root URLs)",
+      "url": "https://tranco-list.eu/top-1m.csv.zip",
+      "rows": 40000,
+      "captured_at": "2026-12-17T12:43:10Z",
+      "note": "Benign registrable domains from the top of the list; converted to root URLs with a deterministic scheme and www variant.",
+      "license": "Research ranking, freely available; see tranco-list.eu"
+    }
+  ],
+  "sha256": "c72fa3d28468cf00a9b57d0b17042283da2677f86fe392fab7c51316ec6d55f4",
+  "seed": 42,
+  "description": "Processed snapshot of public feeds and top-sites data used to train the bundled model. Labels: 0 benign, 1 phishing. Phishing rows require a path or query; linked benign pages are capped at six per site."
+}

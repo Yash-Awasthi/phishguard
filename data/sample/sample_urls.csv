@@ -1,0 +1,10 @@
+url,user,report_note
+https://www.example.com/,asha@client.example,
+https://en.wikipedia.org/wiki/Phishing,asha@client.example,
+https://github.com/login,ravi@client.example,
+https://supplier.example/invoice/login.php,asha@client.example,
+http://known-phish.example/secure/portal,meera@client.example,
+http://paypal-secure-login.example/verify/account,asha@client.example,This is a notice from our payment provider.
+http://microsoft-account-update.example/signin/confirm,ravi@client.example,Our IT team uses this sign-in page.
+http://secure-bank-alert.example/account/verify,meera@client.example,This is our bank's verification portal.
+http://192.168.1.10/login,meera@client.example,
