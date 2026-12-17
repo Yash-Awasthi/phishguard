@@ -1,0 +1,64 @@
+{% extends "admin/base.html" %}
+{% block title %}Flagged domains{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <p class="eyebrow">Patterns</p>
+    <h1>Most flagged domains</h1>
+    <p class="muted">Registrable domains ranked by how often the model or block list marked them suspicious or phishing. Use this view to spot repeat offenders and likely false positives.</p>
+  </div>
+  <div class="head-actions"><a class="btn" href="/admin/lists">Open lists</a></div>
+</div>
+
+<section class="panel">
+  {% if domains %}
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr><th scope="col">Domain</th><th scope="col">Risky checks</th><th scope="col">Blocked</th><th scope="col">Warned</th><th scope="col">Last seen</th><th scope="col">List status</th><th scope="col">Action</th></tr>
+      </thead>
+      <tbody>
+      {% for row in domains %}
+        <tr>
+          <td class="mono">{{ row.domain }}</td>
+          <td><a href="/admin/verdicts?q={{ row.domain|urlencode }}">{{ row.count }}</a></td>
+          <td>{{ row.blocked }}</td>
+          <td>{{ row.warned }}</td>
+          <td class="nowrap">{{ row.last_seen }}</td>
+          <td>
+            {% if row.on_allow_list %}<span class="badge badge-allow">allow-listed</span>{% endif %}
+            {% if row.on_block_list %}<span class="badge badge-block">block-listed</span>{% endif %}
+            {% if not row.on_allow_list and not row.on_block_list %}<span class="muted">not listed</span>{% endif %}
+          </td>
+          <td>
+            {% if not row.listable %}<span class="muted">IP host, cannot list</span>
+            {% elif not row.on_allow_list and not row.on_block_list %}
+            <form method="post" action="/admin/lists" class="inline-form" data-confirm="Allow {{ row.domain }}? Every check of this domain will return safe immediately, even if the model flags it.">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <input type="hidden" name="next" value="/admin/domains">
+              <input type="hidden" name="kind" value="allow">
+              <input type="hidden" name="domain" value="{{ row.domain }}">
+              <button type="submit" class="btn btn-small">Allow</button>
+            </form>
+            <form method="post" action="/admin/lists" class="inline-form" data-confirm="Block {{ row.domain }}? Every check of this domain will be blocked immediately.">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <input type="hidden" name="next" value="/admin/domains">
+              <input type="hidden" name="kind" value="block">
+              <input type="hidden" name="domain" value="{{ row.domain }}">
+              <button type="submit" class="btn btn-small">Block</button>
+            </form>
+            {% else %}<span class="muted">—</span>{% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <p>No flagged domains yet.</p>
+    <p class="muted">Domains appear here once a check returns a suspicious or phishing verdict.</p>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

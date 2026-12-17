@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PhishGuard warning</title>
+  <link rel="stylesheet" href="extension.css">
+</head>
+<body class="page">
+  <main class="page-shell">
+    <div class="page-brand"><img src="icons/icon128.png" alt="">PhishGuard</div>
+    <div id="warning-root" aria-live="polite">
+      <section class="card">
+        <div class="risk-banner risk-error">
+          <img src="icons/icon48.png" alt="">
+          <span>Checking the warning details…</span>
+        </div>
+        <p class="muted">Loading the decision from this browser session.</p>
+      </section>
+    </div>
+    <p class="page-foot">PhishGuard checks web addresses without loading the page behind them.</p>
+  </main>
+  <script src="warning.js"></script>
+</body>
+</html>

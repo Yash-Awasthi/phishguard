@@ -1,0 +1,104 @@
+{% extends "admin/base.html" %}
+{% block title %}Allow and block lists{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <p class="eyebrow">Overrides</p>
+    <h1>Allow and block lists</h1>
+    <p class="muted">Lists override the model. A domain cannot be on both lists: an overlapping add is rejected with a conflict. If an overlap is introduced outside the console, the allow entry wins for the URL being checked.</p>
+  </div>
+</div>
+
+<section class="panel">
+  <h2>Add a domain</h2>
+  <p class="muted">Enter a domain such as <code>supplier.example</code>. Subdomains are covered automatically. Wildcards and IP addresses are rejected. A full <code>http(s)</code> URL is reduced to its hostname.</p>
+  <form method="post" action="/admin/lists" class="form-grid">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="next" value="/admin/lists">
+    <div class="field">
+      <label for="kind">List</label>
+      <select id="kind" name="kind" required>
+        <option value="allow">Allow list (always open)</option>
+        <option value="block">Block list (always block)</option>
+      </select>
+    </div>
+    <div class="field field-grow">
+      <label for="domain">Domain</label>
+      <input id="domain" name="domain" type="text" required maxlength="2048" spellcheck="false" placeholder="supplier.example">
+    </div>
+    <div class="field field-grow">
+      <label for="note">Note <span class="muted">(optional)</span></label>
+      <input id="note" name="note" type="text" maxlength="500" placeholder="Why this domain belongs on the list">
+    </div>
+    <div class="field field-actions">
+      <button type="submit" class="btn btn-primary">Add domain</button>
+    </div>
+  </form>
+</section>
+
+<div class="two-col">
+  <section class="panel">
+    <div class="panel-head"><h2>Allow list</h2><span class="pill">{{ allow_entries|length }} entries</span></div>
+    {% if allow_entries %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th scope="col">Domain</th><th scope="col">Note</th><th scope="col">Added</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+        <tbody>
+        {% for entry in allow_entries %}
+          <tr>
+            <td class="mono">{{ entry.domain }}</td>
+            <td>{{ entry.note or '—' }}</td>
+            <td class="nowrap">{{ entry.created_at }}<span class="sub">by {{ entry.created_by }}</span></td>
+            <td class="actions-cell">
+              <form method="post" action="/admin/lists/{{ entry.id }}/delete" class="inline-form" data-confirm="Remove {{ entry.domain }} from the list? Checks of this domain will be decided by the model again.">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <input type="hidden" name="next" value="/admin/lists">
+                <button type="submit" class="btn btn-small btn-danger-ghost" aria-label="Remove {{ entry.domain }} from the allow list">Remove</button>
+              </form>
+            </td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+      <p>The allow list is empty.</p>
+      <p class="muted">Domains on this list always open, even when the model would flag them.</p>
+    </div>
+    {% endif %}
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><h2>Block list</h2><span class="pill">{{ block_entries|length }} entries</span></div>
+    {% if block_entries %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th scope="col">Domain</th><th scope="col">Note</th><th scope="col">Added</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+        <tbody>
+        {% for entry in block_entries %}
+          <tr>
+            <td class="mono">{{ entry.domain }}</td>
+            <td>{{ entry.note or '—' }}</td>
+            <td class="nowrap">{{ entry.created_at }}<span class="sub">by {{ entry.created_by }}</span></td>
+            <td class="actions-cell">
+              <form method="post" action="/admin/lists/{{ entry.id }}/delete" class="inline-form" data-confirm="Remove {{ entry.domain }} from the list? Checks of this domain will be decided by the model again.">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <input type="hidden" name="next" value="/admin/lists">
+                <button type="submit" class="btn btn-small btn-danger-ghost" aria-label="Remove {{ entry.domain }} from the block list">Remove</button>
+              </form>
+            </td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+      <p>The block list is empty.</p>
+      <p class="muted">Domains on this list are always blocked, unless an allow entry also covers them.</p>
+    </div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

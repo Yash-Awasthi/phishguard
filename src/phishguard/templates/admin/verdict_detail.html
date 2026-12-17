@@ -1,0 +1,99 @@
+{% extends "admin/base.html" %}
+{% block title %}Verdict #{{ verdict.verdict_id }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <p class="eyebrow"><a href="/admin/verdicts" class="link">Verdict history</a> / #{{ verdict.verdict_id }}</p>
+    <h1 class="break">{{ verdict.hostname }}</h1>
+    <p class="muted break">{{ verdict.url }}</p>
+  </div>
+  <div class="head-actions">
+    <span class="badge badge-large badge-{{ verdict.verdict }}">{{ verdict.verdict }}</span>
+  </div>
+</div>
+
+<div class="two-col">
+  <section class="panel">
+    <h2>Decision</h2>
+    <dl class="kv">
+      <dt>Action</dt><dd>{{ verdict.action }}</dd>
+      <dt>Score</dt><dd class="mono">{{ '%.3f'|format(verdict.score) }}</dd>
+      <dt>Source</dt><dd>{% if verdict.source == 'allowlist' %}Allow list{% elif verdict.source == 'blocklist' %}Block list{% else %}Model <span class="muted">({{ verdict.model_version }})</span>{% endif %}</dd>
+      <dt>Cache</dt><dd>{{ 'Served from cache' if verdict.cached else 'Fresh evaluation' }}</dd>
+      <dt>User</dt><dd>{{ verdict.user }}</dd>
+      <dt>API client</dt><dd>{{ verdict.api_client }}</dd>
+      <dt>Checked at</dt><dd>{{ verdict.checked_at }}</dd>
+      <dt>Latency</dt><dd>{{ '%.2f'|format(verdict.latency_ms) }} ms</dd>
+      <dt>Normalized URL</dt><dd class="break mono">{{ verdict.normalized_url }}</dd>
+      <dt>Hostname</dt><dd class="break mono">{{ verdict.hostname }}</dd>
+      <dt>Registrable domain</dt><dd class="mono">{{ verdict.domain }}</dd>
+    </dl>
+  </section>
+
+  <div class="stack-lg">
+    <section class="panel">
+      <h2>Why this verdict</h2>
+      <ol class="reason-list">
+        {% for reason in verdict.reasons %}
+        <li>
+          <p>{{ reason.text }}</p>
+          <p class="reason-meta"><code>{{ reason.code }}</code>{% if reason.contribution is defined and reason.contribution >= 0.01 %} · contribution {{ '%.3f'|format(reason.contribution) }}{% endif %}</p>
+        </li>
+        {% else %}
+        <li><p class="muted">No reasons were stored for this verdict.</p></li>
+        {% endfor %}
+      </ol>
+    </section>
+
+    <section class="panel">
+      <h2>False-positive report</h2>
+      {% if verdict.report %}
+      <dl class="kv">
+        <dt>Status</dt><dd><span class="badge badge-{{ verdict.report.status }}">{{ verdict.report.status }}</span></dd>
+        <dt>Reporter</dt><dd>{{ verdict.report.reporter_email or 'not provided' }}</dd>
+        <dt>Note</dt><dd>{{ verdict.report.note or 'No note provided.' }}</dd>
+        <dt>Submitted</dt><dd>{{ verdict.report.created_at }}</dd>
+        <dt>Reviewed</dt><dd>{{ verdict.report.reviewed_at or 'Not yet' }}{% if verdict.report.reviewed_by %} by {{ verdict.report.reviewed_by }}{% endif %}</dd>
+      </dl>
+      <p><a class="btn btn-small" href="/admin/reports">Open reports queue</a></p>
+      {% else %}
+      <p class="muted">No staff member has reported this verdict as a false positive.</p>
+      {% endif %}
+    </section>
+  </div>
+</div>
+
+{% if feature_rows %}
+<section class="panel">
+  <h2>Stored model features</h2>
+  <p class="muted">These URL-only values were computed when the verdict was created and are reused for model explanations.</p>
+  <div class="table-wrap">
+    <table class="data-table compact">
+      <thead><tr><th scope="col">Feature</th><th scope="col">Key</th><th scope="col">Value</th></tr></thead>
+      <tbody>
+      {% for row in feature_rows %}
+        <tr><td>{{ row.label }}</td><td class="mono">{{ row.name }}</td><td class="mono">{{ row.display }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% elif verdict.source != 'model' %}
+<section class="panel">
+  <h2>Stored model features</h2>
+  <p class="muted">This verdict came from the {{ verdict.source }}, so no model features or score were computed.</p>
+</section>
+{% endif %}
+
+{% if page_rows %}
+<section class="panel">
+  <h2>Page signals from the sandbox</h2>
+  <p class="muted">Derived facts from the optional sandboxed page fetch. No page HTML is stored.</p>
+  <dl class="kv">
+    {% for row in page_rows %}
+    <dt><code>{{ row.name }}</code></dt><dd class="break">{{ row.display }}</dd>
+    {% endfor %}
+  </dl>
+</section>
+{% endif %}
+{% endblock %}

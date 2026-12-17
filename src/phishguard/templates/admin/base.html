@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Admin{% endblock %} · {{ app_name }}</title>
+  <link rel="stylesheet" href="/static/admin.css">
+  <script src="/static/admin.js" defer></script>
+</head>
+<body class="console">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/admin">
+        <span class="brand-mark" aria-hidden="true">PG</span>
+        <span class="brand-text">{{ app_name }} <span class="brand-sub">console</span></span>
+      </a>
+      {% if admin_signed_in %}
+      <nav class="mainnav" aria-label="Console sections">
+        <a href="/admin" class="{{ 'active' if section == 'dashboard' else '' }}"{% if section == 'dashboard' %} aria-current="page"{% endif %}>Overview</a>
+        <a href="/admin/verdicts" class="{{ 'active' if section == 'verdicts' else '' }}"{% if section == 'verdicts' %} aria-current="page"{% endif %}>Verdicts</a>
+        <a href="/admin/domains" class="{{ 'active' if section == 'domains' else '' }}"{% if section == 'domains' %} aria-current="page"{% endif %}>Flagged domains</a>
+        <a href="/admin/lists" class="{{ 'active' if section == 'lists' else '' }}"{% if section == 'lists' %} aria-current="page"{% endif %}>Lists</a>
+        <a href="/admin/reports" class="{{ 'active' if section == 'reports' else '' }}"{% if section == 'reports' %} aria-current="page"{% endif %}>Reports</a>
+        <a href="/admin/model" class="{{ 'active' if section == 'model' else '' }}"{% if section == 'model' %} aria-current="page"{% endif %}>Model</a>
+        <a href="/admin/audit" class="{{ 'active' if section == 'audit' else '' }}"{% if section == 'audit' %} aria-current="page"{% endif %}>Audit</a>
+      </nav>
+      <div class="topbar-actions">
+        <a class="btn btn-ghost btn-small" href="/admin/extension.zip" aria-label="Download extension zip">Download extension</a>
+        <form method="post" action="/admin/logout" class="inline-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button type="submit" class="btn btn-ghost btn-small">Sign out</button>
+        </form>
+      </div>
+      {% endif %}
+    </div>
+  </header>
+
+  <main id="main" class="page">
+    {% if flashes %}
+    <div class="flash-stack" role="status" aria-live="polite">
+      {% for flash in flashes %}
+      <div class="flash flash-{{ flash.category }}"{% if flash.category == 'error' %} role="alert"{% endif %}>{{ flash.message }}</div>
+      {% endfor %}
+    </div>
+    {% endif %}
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="footer">
+    <span>{{ app_name }} {{ app_version }}</span>
+    <span>Local decision support: no fetched page content is used for verdicts.</span>
+  </footer>
+</body>
+</html>

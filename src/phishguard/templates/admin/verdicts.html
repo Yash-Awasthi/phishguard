@@ -1,0 +1,85 @@
+{% extends "admin/base.html" %}
+{% block title %}Verdict history{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <p class="eyebrow">History</p>
+    <h1>Verdict history</h1>
+    <p class="muted">Search by URL, domain or user. The list shows each verdict with its reasons; open a verdict for its score, source, page signals and stored features.</p>
+  </div>
+</div>
+
+<section class="panel">
+  <form method="get" action="/admin/verdicts" class="filter-bar">
+    <div class="field">
+      <label for="verdict">Verdict</label>
+      <select id="verdict" name="verdict">
+        <option value="" {{ 'selected' if not verdict_filter else '' }}>All verdicts</option>
+        <option value="safe" {{ 'selected' if verdict_filter == 'safe' else '' }}>Safe</option>
+        <option value="suspicious" {{ 'selected' if verdict_filter == 'suspicious' else '' }}>Suspicious</option>
+        <option value="phishing" {{ 'selected' if verdict_filter == 'phishing' else '' }}>Phishing</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="days">Period</label>
+      <select id="days" name="days">
+        <option value="" {{ 'selected' if not days else '' }}>All time</option>
+        <option value="7" {{ 'selected' if days == 7 else '' }}>Last 7 days</option>
+        <option value="30" {{ 'selected' if days == 30 else '' }}>Last 30 days</option>
+        <option value="90" {{ 'selected' if days == 90 else '' }}>Last 90 days</option>
+      </select>
+    </div>
+    <div class="field field-grow">
+      <label for="q">Search</label>
+      <input id="q" name="q" type="search" maxlength="200" value="{{ q }}" placeholder="Domain, URL or user email">
+    </div>
+    <div class="field field-actions">
+      <button type="submit" class="btn btn-primary">Apply filters</button>
+      <a class="btn" href="{{ export_url }}">Export CSV</a>
+      {% if verdict_filter or q or days %}<a class="btn btn-ghost" href="/admin/verdicts">Clear</a>{% endif %}
+    </div>
+  </form>
+  <p class="muted small">{{ total }} verdict{{ '' if total == 1 else 's' }} found.{% if total > 0 %} Page {{ page }} of {{ pages }}.{% endif %} Export covers the first 20,000 matching rows.</p>
+
+  {% if items %}
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr><th scope="col">ID</th><th scope="col">When</th><th scope="col">Link</th><th scope="col">User</th><th scope="col">Verdict</th><th scope="col">Score</th><th scope="col">Source</th><th scope="col">Reasons</th></tr>
+      </thead>
+      <tbody>
+      {% for item in items %}
+        <tr>
+          <td class="mono"><a href="/admin/verdicts/{{ item.verdict_id }}">#{{ item.verdict_id }}</a></td>
+          <td class="nowrap">{{ item.checked_at }}</td>
+          <td class="url-cell"><a href="/admin/verdicts/{{ item.verdict_id }}">{{ item.hostname }}</a><span class="sub">{{ item.url }}</span></td>
+          <td>{{ item.user }}</td>
+          <td><span class="badge badge-{{ item.verdict }}">{{ item.verdict }}</span></td>
+          <td class="mono">{{ '%.3f'|format(item.score) }}</td>
+          <td>{% if item.source == 'allowlist' %}Allow list{% elif item.source == 'blocklist' %}Block list{% else %}Model{% endif %}{% if item.cached %} <span class="badge badge-muted">cached</span>{% endif %}</td>
+          <td class="reasons-cell">
+            {% if item.reasons %}
+            <ul class="reason-brief">
+              {% for reason in item.reasons %}<li>{{ reason.text }}</li>{% endfor %}
+            </ul>
+            {% else %}<span class="muted">None stored</span>{% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if prev_url or next_url %}
+  <nav class="pager" aria-label="Pagination">
+    {% if prev_url %}<a class="btn btn-small" href="{{ prev_url }}">Previous page</a>{% endif %}
+    {% if next_url %}<a class="btn btn-small" href="{{ next_url }}">Next page</a>{% endif %}
+  </nav>
+  {% endif %}
+  {% else %}
+  <div class="empty-state">
+    <p>No verdicts match these filters.</p>
+    <p class="muted">Try a different verdict or period, or clear the search term.</p>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

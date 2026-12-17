@@ -1,0 +1,41 @@
+{% extends "admin/base.html" %}
+{% block title %}Audit log{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <p class="eyebrow">Accountability</p>
+    <h1>Recent administrative actions</h1>
+    <p class="muted">List changes, report decisions, model activations, threshold refreshes and retraining candidates are recorded with a timestamp and actor. The log is append-only; the newest 200 entries are shown.</p>
+  </div>
+</div>
+
+<section class="panel">
+  {% if entries %}
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th scope="col">When</th><th scope="col">Actor</th><th scope="col">Action</th><th scope="col">Target</th><th scope="col">Detail</th></tr></thead>
+      <tbody>
+      {% for entry in entries %}
+        <tr>
+          <td class="nowrap">{{ entry.created_at }}</td>
+          <td>{{ entry.actor }}</td>
+          <td>{{ action_labels.get(entry.action, entry.action) }}</td>
+          <td class="mono">{{ entry.target }}</td>
+          <td class="detail-cell">
+            {% if entry.detail %}
+              {% for key, value in entry.detail.items() %}<span class="mono">{{ key }}={{ value }}</span>{% if not loop.last %} · {% endif %}{% endfor %}
+            {% else %}—{% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <p>No administrative actions recorded yet.</p>
+    <p class="muted">Adding a list entry, changing a report or activating a model writes the first record.</p>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

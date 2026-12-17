@@ -1,0 +1,162 @@
+{% extends "admin/base.html" %}
+{% block title %}Model versions{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <p class="eyebrow">Model registry</p>
+    <h1>Model versions and metrics</h1>
+    <p class="muted">Retraining writes a candidate and stops there. Compare its metrics with the active version, then activate or reject it here. Activating an archived version rolls back to it. Activation validates the artifact first and clears the decision cache.</p>
+  </div>
+</div>
+
+{% if active %}
+<section class="panel active-model">
+  <div class="panel-head">
+    <h2>Active model: <span class="mono">{{ active.version }}</span></h2>
+    <span class="badge badge-active">active</span>
+  </div>
+  {% set test = active.metrics.test %}
+  {% if test %}
+  <div class="metric-grid">
+    <div class="metric"><span>Precision</span><strong>{{ '%.4f'|format(test.precision) if test.precision is defined else '—' }}</strong></div>
+    <div class="metric"><span>Recall</span><strong>{{ '%.4f'|format(test.recall) if test.recall is defined else '—' }}</strong></div>
+    <div class="metric"><span>F1</span><strong>{{ '%.4f'|format(test.f1) if test.f1 is defined else '—' }}</strong></div>
+    <div class="metric"><span>ROC AUC</span><strong>{{ '%.4f'|format(test.roc_auc) if test.roc_auc is defined else '—' }}</strong></div>
+  </div>
+  {% endif %}
+  <dl class="kv">
+    <dt>Phishing threshold</dt><dd class="mono">{{ '%.2f'|format(active.threshold_phishing) }}</dd>
+    <dt>Suspicious threshold</dt><dd class="mono">{{ '%.2f'|format(active.threshold_suspicious) }}</dd>
+    <dt>Created</dt><dd>{{ active.created_at }} by {{ active.created_by }}</dd>
+    <dt>Activated</dt><dd>{{ active.activated_at or '—' }}</dd>
+    <dt>Algorithm</dt><dd>{{ active.metadata.algorithm or 'HistGradientBoostingClassifier' }}</dd>
+    <dt>Training rows</dt><dd>{% set split = active.metadata.dataset.counts.split if active.metadata.dataset and active.metadata.dataset.counts else None %}{{ split.train if split else '—' }}</dd>
+    <dt>Validation rows</dt><dd>{{ split.validation if split else '—' }}</dd>
+    <dt>Test rows</dt><dd>{% if test and test.support %}{{ test.support.benign + test.support.phishing }}{% else %}—{% endif %}</dd>
+    {% if test and test.confusion_matrix and test.confusion_matrix|length == 2 and test.confusion_matrix[0]|length == 2 and test.confusion_matrix[1]|length == 2 %}
+    <dt>Confusion matrix</dt><dd class="mono">TN {{ test.confusion_matrix[0][0] }} · FP {{ test.confusion_matrix[0][1] }} · FN {{ test.confusion_matrix[1][0] }} · TP {{ test.confusion_matrix[1][1] }}</dd>
+    {% endif %}
+  </dl>
+  {% if active.notes %}<p class="muted">{{ active.notes }}</p>{% endif %}
+  {% set sources = active.metadata.dataset.sources if active.metadata.dataset and active.metadata.dataset.sources else [] %}
+  {% if sources %}
+  <details class="source-details">
+    <summary>Training data sources</summary>
+    <ul class="plain-bullets">
+      {% for source in sources %}
+      <li>{{ source.name or source.key }}: <span class="mono">{{ source.rows }}</span> rows{% if source.note %} — {{ source.note }}{% endif %}</li>
+      {% endfor %}
+    </ul>
+  </details>
+  {% endif %}
+</section>
+
+{% if importance_rows %}
+<section class="panel">
+  <h2>Top feature importance</h2>
+  <p class="muted">Permutation importance on the validation split, measured as the drop in ROC AUC when a feature is shuffled.</p>
+  <ol class="importance-list">
+    {% for row in importance_rows[:12] %}
+    <li>
+      <span class="importance-label">{{ row.label }} <code>{{ row.name }}</code></span>
+      <progress max="{{ max_importance }}" value="{{ row.value }}" aria-label="{{ row.label }} importance: {{ '%.3f'|format(row.value) }}"></progress>
+      <span class="mono importance-value">{{ '%.3f'|format(row.value) }}</span>
+    </li>
+    {% endfor %}
+  </ol>
+</section>
+{% endif %}
+{% else %}
+<section class="panel"><p class="muted">No active model is registered.</p></section>
+{% endif %}
+
+<section class="panel">
+  <h2>Candidate models</h2>
+  {% if candidates %}
+  <div class="candidate-list">
+    {% for candidate in candidates %}
+    {% set ctest = candidate.metrics.test %}
+    <article class="candidate-card">
+      <header class="panel-head">
+        <h3 class="mono">{{ candidate.version }}</h3>
+        <span class="badge badge-candidate">candidate</span>
+      </header>
+      {% if ctest %}
+      <div class="metric-grid compact">
+        <div class="metric"><span>Precision</span><strong>{{ '%.4f'|format(ctest.precision) if ctest.precision is defined else '—' }}</strong></div>
+        <div class="metric"><span>Recall</span><strong>{{ '%.4f'|format(ctest.recall) if ctest.recall is defined else '—' }}</strong></div>
+        <div class="metric"><span>F1</span><strong>{{ '%.4f'|format(ctest.f1) if ctest.f1 is defined else '—' }}</strong></div>
+        <div class="metric"><span>ROC AUC</span><strong>{{ '%.4f'|format(ctest.roc_auc) if ctest.roc_auc is defined else '—' }}</strong></div>
+      </div>
+      {% endif %}
+      {% if active and active.metrics.test and ctest and ctest.f1 is defined and active.metrics.test.f1 is defined and ctest.recall is defined and active.metrics.test.recall is defined and ctest.precision is defined and active.metrics.test.precision is defined %}
+      <p class="delta">F1 change vs active: <strong>{{ '%+.4f'|format(ctest.f1 - active.metrics.test.f1) }}</strong> · Recall change: <strong>{{ '%+.4f'|format(ctest.recall - active.metrics.test.recall) }}</strong> · Precision change: <strong>{{ '%+.4f'|format(ctest.precision - active.metrics.test.precision) }}</strong></p>
+      {% endif %}
+      <dl class="kv">
+        <dt>Thresholds</dt><dd class="mono">suspicious {{ '%.2f'|format(candidate.threshold_suspicious) }} · phishing {{ '%.2f'|format(candidate.threshold_phishing) }}</dd>
+        <dt>Created</dt><dd>{{ candidate.created_at }} by {{ candidate.created_by }}</dd>
+        <dt>Training rows</dt><dd>{% set csplit = candidate.metadata.dataset.counts.split if candidate.metadata.dataset and candidate.metadata.dataset.counts else None %}{{ csplit.train if csplit else '—' }}</dd>
+        {% if ctest and ctest.confusion_matrix and ctest.confusion_matrix|length == 2 and ctest.confusion_matrix[0]|length == 2 and ctest.confusion_matrix[1]|length == 2 %}
+        <dt>Confusion matrix</dt><dd class="mono">TN {{ ctest.confusion_matrix[0][0] }} · FP {{ ctest.confusion_matrix[0][1] }} · FN {{ ctest.confusion_matrix[1][0] }} · TP {{ ctest.confusion_matrix[1][1] }}</dd>
+        {% endif %}
+        <dt>Notes</dt><dd>{{ candidate.notes or '—' }}</dd>
+      </dl>
+      <div class="report-actions">
+        <form method="post" action="/admin/model/{{ candidate.version }}/activate" class="inline-form" data-confirm="Activate {{ candidate.version }}? It replaces the current model for every new check and clears the decision cache.">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button type="submit" class="btn btn-primary btn-small">Activate {{ candidate.version }}</button>
+        </form>
+        <form method="post" action="/admin/model/{{ candidate.version }}/reject" class="inline-form" data-confirm="Discard candidate {{ candidate.version }}? This cannot be undone, and the artifact remains on disk for audit.">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button type="submit" class="btn btn-small btn-danger-ghost">Discard candidate</button>
+        </form>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="muted">No candidates are waiting for review. Run <code>uv run phishguard retrain</code> to train one from public feeds and console feedback.</p>
+  {% endif %}
+</section>
+
+<section class="panel">
+  <h2>Version history</h2>
+  {% if history %}
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th scope="col">Version</th><th scope="col">Status</th><th scope="col">Test F1</th><th scope="col">Test recall</th><th scope="col">Test precision</th><th scope="col">Created</th><th scope="col">Activated</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+      <tbody>
+      {% for item in history %}
+        {% set htest = item.metrics.test %}
+        <tr>
+          <td class="mono">{{ item.version }}</td>
+          <td><span class="badge badge-{{ item.status }}">{{ item.status }}</span></td>
+          <td class="mono">{{ '%.4f'|format(htest.f1) if htest else '—' }}</td>
+          <td class="mono">{{ '%.4f'|format(htest.recall) if htest else '—' }}</td>
+          <td class="mono">{{ '%.4f'|format(htest.precision) if htest else '—' }}</td>
+          <td class="nowrap">{{ item.created_at }}</td>
+          <td class="nowrap">{{ item.activated_at or '—' }}</td>
+          <td>
+            {% if item.status == 'archived' %}
+            <form method="post" action="/admin/model/{{ item.version }}/activate" class="inline-form" data-confirm="Roll back to {{ item.version }}? Every new check will use this older model and the decision cache will be cleared.">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <button type="submit" class="btn btn-small">Roll back to {{ item.version }}</button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="muted">No other model versions are registered.</p>
+  {% endif %}
+</section>
+
+<section class="panel">
+  <h2>Decision cache</h2>
+  <p class="muted">Model decisions are cached per model version and normalized URL. List changes are checked before the cache, so adding a list entry takes effect immediately.</p>
+  <p class="mono small">{{ data.cache.hits }} hits · {{ data.cache.misses }} misses · {{ data.cache.size }} / {{ data.cache.max_entries }} entries · TTL {{ data.cache.ttl_seconds }}s · {{ data.cache.evictions }} evictions</p>
+</section>
+{% endblock %}

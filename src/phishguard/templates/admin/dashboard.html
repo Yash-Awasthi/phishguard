@@ -1,0 +1,115 @@
+{% extends "admin/base.html" %}
+{% block title %}Overview{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <p class="eyebrow">Overview</p>
+    <h1>Link checks at a glance</h1>
+    <p class="muted">Every check is recorded here, including list decisions, so you can review patterns and correct mistakes.</p>
+  </div>
+  <div class="head-actions">
+    <a class="btn btn-primary" href="/admin/verdicts">View verdict history</a>
+    <a class="btn" href="/admin/lists">Manage lists</a>
+  </div>
+</div>
+
+<section class="stat-grid" aria-label="Summary statistics">
+  <a class="stat-card" href="/admin/verdicts">
+    <span class="stat-label">Total checks</span>
+    <strong class="stat-value">{{ stats.total_checks }}</strong>
+    <span class="stat-note">{{ stats.checks_24h }} in the last 24 hours</span>
+  </a>
+  <a class="stat-card stat-safe" href="/admin/verdicts?verdict=safe">
+    <span class="stat-label">Safe</span>
+    <strong class="stat-value">{{ stats.safe }}</strong>
+    <span class="stat-note">Allowed links</span>
+  </a>
+  <a class="stat-card stat-warn" href="/admin/verdicts?verdict=suspicious">
+    <span class="stat-label">Suspicious</span>
+    <strong class="stat-value">{{ stats.suspicious }}</strong>
+    <span class="stat-note">Warned links</span>
+  </a>
+  <a class="stat-card stat-risk" href="/admin/verdicts?verdict=phishing">
+    <span class="stat-label">Phishing</span>
+    <strong class="stat-value">{{ stats.phishing }}</strong>
+    <span class="stat-note">Blocked links</span>
+  </a>
+  <a class="stat-card" href="/admin/reports?status=open">
+    <span class="stat-label">Open reports</span>
+    <strong class="stat-value">{{ stats.open_reports }}</strong>
+    <span class="stat-note">Possible false positives awaiting review</span>
+  </a>
+  <a class="stat-card" href="/admin/lists">
+    <span class="stat-label">Allow list</span>
+    <strong class="stat-value">{{ stats.allow_count }}</strong>
+    <span class="stat-note">Domains always allowed</span>
+  </a>
+  <a class="stat-card" href="/admin/lists">
+    <span class="stat-label">Block list</span>
+    <strong class="stat-value">{{ stats.block_count }}</strong>
+    <span class="stat-note">Domains always blocked</span>
+  </a>
+</section>
+
+<div class="two-col">
+  <section class="panel">
+    <div class="panel-head">
+      <h2>Recent verdicts</h2>
+      <a href="/admin/verdicts" class="link">See all</a>
+    </div>
+    {% if stats.recent %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr><th scope="col">When</th><th scope="col">Link</th><th scope="col">User</th><th scope="col">Verdict</th></tr>
+        </thead>
+        <tbody>
+        {% for item in stats.recent %}
+          <tr>
+            <td class="nowrap">{{ item.checked_at }}</td>
+            <td class="url-cell"><a href="/admin/verdicts/{{ item.verdict_id }}">{{ item.hostname }}</a><span class="sub">{{ item.url }}</span></td>
+            <td>{{ item.user }}</td>
+            <td><span class="badge badge-{{ item.verdict }}">{{ item.verdict }}</span>{% if item.cached %}<span class="badge badge-muted">cached</span>{% endif %}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+      <p>No checks recorded yet.</p>
+      <p class="muted">Install the extension or call <code>POST /api/v1/check</code> to see verdicts here.</p>
+    </div>
+    {% endif %}
+  </section>
+
+  <div class="stack-lg">
+    <section class="panel">
+      <div class="panel-head"><h2>Most flagged domains</h2><a href="/admin/domains" class="link">Details</a></div>
+      {% if stats.top_domains %}
+      <ul class="plain-list">
+        {% for row in stats.top_domains %}
+        <li>
+          <span class="mono">{{ row.domain }}</span>
+          <span class="pill">{{ row.count }} checks</span>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="muted">No risky domains yet.</p>
+      {% endif %}
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><h2>Active model</h2><a href="/admin/model" class="link">Model details</a></div>
+      <p class="model-version">{{ stats.active_model }}</p>
+      {% if model %}
+      <p class="muted">Decisions at or above score {{ '%.2f'|format(model.threshold_phishing) }} are blocked; scores from {{ '%.2f'|format(model.threshold_suspicious) }} to {{ '%.2f'|format(model.threshold_phishing) }} are warned.</p>
+      {% else %}
+      <p class="muted">No active model is loaded. Check the service logs or the Model details page; checks cannot be scored until a model is active.</p>
+      {% endif %}
+      <p class="muted small">Service {{ app_version }}, up {{ uptime_label }}. Cache: {{ stats.cache.hits }} hits, {{ stats.cache.misses }} misses, {{ stats.cache.size }} entries stored.</p>
+    </section>
+  </div>
+</div>
+{% endblock %}

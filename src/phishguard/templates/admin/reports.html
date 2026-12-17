@@ -1,0 +1,102 @@
+{% extends "admin/base.html" %}
+{% block title %}False-positive reports{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <p class="eyebrow">Review queue</p>
+    <h1>Staff false-positive reports</h1>
+    <p class="muted">When a staff member says a blocked or warned link was legitimate, it appears here. Allow-listing the domain overrides the model immediately, and reviewed reports feed into the next retrain.</p>
+  </div>
+</div>
+
+<nav class="tabs" aria-label="Filter reports by status">
+  <a href="/admin/reports" class="{{ 'active' if not status_filter else '' }}">All</a>
+  <a href="/admin/reports?status=open" class="{{ 'active' if status_filter == 'open' else '' }}">Open <span class="count">{{ counts.open }}</span></a>
+  <a href="/admin/reports?status=reviewed" class="{{ 'active' if status_filter == 'reviewed' else '' }}">Reviewed <span class="count">{{ counts.reviewed }}</span></a>
+  <a href="/admin/reports?status=dismissed" class="{{ 'active' if status_filter == 'dismissed' else '' }}">Dismissed <span class="count">{{ counts.dismissed }}</span></a>
+</nav>
+
+{% if reports %}
+<div class="report-list">
+  {% for report in reports %}
+  <article class="panel report-card">
+    <header class="report-head">
+      <div>
+        <h2><a href="/admin/verdicts/{{ report.verdict_id }}" class="link">Verdict #{{ report.verdict_id }}</a> · <span class="break">{{ report.hostname }}</span></h2>
+        <p class="muted break">{{ report.url }}</p>
+      </div>
+      <span class="badge badge-{{ report.status }}">{{ report.status }}</span>
+    </header>
+    <div class="report-meta">
+      <span class="badge badge-{{ report.verdict }}">{{ report.verdict }}</span>
+      <span>Score {{ '%.3f'|format(report.score) }}</span>
+      <span>User: {{ report.user }}</span>
+      <span>Reporter: {{ report.reporter_email or 'not provided' }}</span>
+      <span>Submitted {{ report.created_at }}</span>
+      {% if report.reviewed_at %}<span>Reviewed {{ report.reviewed_at }}{% if report.reviewed_by %} by {{ report.reviewed_by }}{% endif %}</span>{% endif %}
+    </div>
+    <p class="report-note">{{ report.note or 'No note from the reporter.' }}</p>
+    {% if report.verdict == 'safe' %}
+    <p class="muted small">This verdict was allowed, so there is nothing to correct. Dismiss the report.</p>
+    {% else %}
+    <details class="reasons-details">
+      <summary>Why PhishGuard flagged it</summary>
+      <ul class="plain-bullets">
+        {% for reason in report.reasons %}
+        <li>{{ reason.text }}</li>
+        {% else %}
+        <li class="muted">No reasons were stored for this verdict.</li>
+        {% endfor %}
+      </ul>
+    </details>
+    {% endif %}
+    <div class="report-actions">
+      {% set next_url = '/admin/reports?status=' + status_filter if status_filter else '/admin/reports' %}
+      {% if report.status == 'open' %}
+      {% if report.verdict != 'safe' %}
+      <form method="post" action="/admin/reports/{{ report.id }}/allow" class="inline-form" data-confirm="Allow {{ report.domain }}? Every check of this domain and its subdomains will return safe.">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="hidden" name="next" value="{{ next_url }}">
+        <button type="submit" class="btn btn-primary btn-small">Allow {{ report.domain }} and mark reviewed</button>
+      </form>
+      {% endif %}
+      <form method="post" action="/admin/reports/{{ report.id }}/status" class="inline-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="hidden" name="status" value="dismissed">
+        <input type="hidden" name="next" value="{{ next_url }}">
+        <button type="submit" class="btn btn-small">Dismiss</button>
+      </form>
+      {% elif report.status == 'reviewed' %}
+      <form method="post" action="/admin/reports/{{ report.id }}/status" class="inline-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="hidden" name="status" value="dismissed">
+        <input type="hidden" name="next" value="{{ next_url }}">
+        <button type="submit" class="btn btn-small">Dismiss</button>
+      </form>
+      <form method="post" action="/admin/reports/{{ report.id }}/status" class="inline-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="hidden" name="status" value="open">
+        <input type="hidden" name="next" value="{{ next_url }}">
+        <button type="submit" class="btn btn-small">Reopen</button>
+      </form>
+      {% else %}
+      <form method="post" action="/admin/reports/{{ report.id }}/status" class="inline-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="hidden" name="status" value="open">
+        <input type="hidden" name="next" value="{{ next_url }}">
+        <button type="submit" class="btn btn-small">Reopen</button>
+      </form>
+      {% endif %}
+    </div>
+  </article>
+  {% endfor %}
+</div>
+{% else %}
+<section class="panel">
+  <div class="empty-state">
+    <p>No reports{{ ' with status ' + status_filter if status_filter else '' }}.</p>
+    <p class="muted">Reports arrive from the extension when a staff member marks a warning or block as a false positive.</p>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

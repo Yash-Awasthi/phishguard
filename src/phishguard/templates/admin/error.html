@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ error_title }} · {{ app_name }}</title>
+  <link rel="stylesheet" href="/static/admin.css">
+</head>
+<body class="auth-page">
+  <main class="auth-card error-card">
+    <div class="brand brand-large">
+      <span class="brand-mark" aria-hidden="true">PG</span>
+      <span class="brand-text">{{ app_name }}</span>
+    </div>
+    <p class="eyebrow">Console</p>
+    <h1>{{ error_title }}</h1>
+    <p class="muted">{{ error_message }}</p>
+    <p>
+      {% if admin_signed_in %}
+      <a class="btn btn-primary" href="/admin">Back to overview</a>
+      {% else %}
+      <a class="btn btn-primary" href="/admin/login">Go to sign in</a>
+      {% endif %}
+    </p>
+  </main>
+</body>
+</html>

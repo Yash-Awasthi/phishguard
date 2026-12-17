@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>PhishGuard</title>
+  <link rel="stylesheet" href="extension.css">
+</head>
+<body class="popup">
+  <header class="ext-top">
+    <span class="brand"><img src="icons/icon48.png" alt="">PhishGuard</span>
+    <div class="top-actions">
+      <button type="button" id="open-options" class="link-btn">Options</button>
+    </div>
+  </header>
+
+  <main class="ext-body">
+    <h1 class="sr-only">PhishGuard link check</h1>
+    <div id="setup-callout" class="callout" hidden>
+      <strong>Finish setup</strong>
+      <span>Add the extension API key in options so PhishGuard can check links.</span>
+      <button type="button" id="setup-options" class="btn btn-primary">Open options</button>
+    </div>
+
+    <section class="section" aria-labelledby="current-heading">
+      <h2 id="current-heading" class="section-title">Current page</h2>
+      <p id="current-url" class="target-line">Reading the active tab…</p>
+      <button type="button" id="check-current" class="btn btn-primary btn-block" disabled>Check this page</button>
+    </section>
+
+    <section class="section" aria-labelledby="other-heading">
+      <h2 id="other-heading" class="section-title">Check a link</h2>
+      <form id="check-form" class="input-row">
+        <label class="sr-only" for="url-input">Link to check</label>
+        <input id="url-input" type="url" inputmode="url" spellcheck="false" placeholder="https://example.com/login" required>
+        <button type="submit" id="check-button" class="btn">Check</button>
+      </form>
+      <p class="small muted" id="form-hint">Paste any http or https link. PhishGuard reads the address only and never opens it.</p>
+    </section>
+
+    <p id="result-status" class="sr-only" aria-live="polite"></p>
+    <section id="result-area"></section>
+  </main>
+
+  <footer class="ext-foot">Decisions use URL text, your lists and the local model. Checked pages are not loaded.</footer>
+  <script src="popup.js"></script>
+</body>
+</html>
