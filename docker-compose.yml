@@ -1,0 +1,62 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: phishguard:1.0.0
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      PHISHGUARD_DB_PATH: /app/state/phishguard.db
+    # Optional sandboxed page fetch. The app container has no outbound browser;
+    # set PHISHGUARD_PAGE_FETCH_URL to enable page signals (see docs/OPERATIONS.md).
+    ports:
+      - "${PHISHGUARD_BIND_ADDRESS:-127.0.0.1}:${PHISHGUARD_PORT:-8000}:8000"
+    volumes:
+      - pg_state:/app/state
+      - pg_candidates:/app/models/candidates
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m
+    healthcheck:
+      test: ["CMD", "python", "-c", "import sys, urllib.request; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=4).status == 200 else 1)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 25s
+
+  sandbox:
+    # Optional page-fetch container. Off by default; start with
+    # `docker compose --profile page-fetch up -d` and set PHISHGUARD_PAGE_FETCH_URL
+    # to http://sandbox:8000 in .env.
+    profiles: ["page-fetch"]
+    build:
+      context: .
+      dockerfile: sandbox/Dockerfile
+    image: phishguard-sandbox:1.0.0
+    restart: unless-stopped
+    environment:
+      PHISHGUARD_SANDBOX_TOKEN: ${PHISHGUARD_SANDBOX_TOKEN:-}
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m
+    mem_limit: 1g
+    healthcheck:
+      test: ["CMD", "python", "-c", "import sys, urllib.request; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=4).status == 200 else 1)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+volumes:
+  pg_state:
+  pg_candidates:

@@ -1,0 +1,105 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Lint, typecheck and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+
+      - name: Set up Python
+        run: uv python install 3.12
+
+      - name: Install dependencies
+        run: uv sync --frozen --extra dev
+
+      - name: Prepare local demo environment
+        run: cp .env.example .env
+
+      - name: Lint
+        run: uv run ruff check src tests scripts
+
+      - name: Typecheck
+        run: uv run mypy src
+
+      - name: Test
+        run: uv run pytest -q
+
+      - name: Extension logic tests
+        run: node tests/extension/test_extension.cjs
+
+      - name: Local smoke test
+        run: uv run python scripts/smoke_local.py
+
+      - name: Build and check release zip
+        run: |
+          uv run python scripts/make_release.py
+          uv run python - <<'PY'
+          import zipfile
+          from pathlib import Path
+          archive = next(Path("dist").glob("phishguard-*-release.zip"))
+          names = set(zipfile.ZipFile(archive).namelist())
+          prefix = archive.name.removesuffix("-release.zip")
+          required = {
+              f"{prefix}/LICENSE",
+              f"{prefix}/README.md",
+              f"{prefix}/CHANGELOG.md",
+              f"{prefix}/Dockerfile",
+              f"{prefix}/docker-compose.yml",
+              f"{prefix}/models/phishguard-v1.joblib",
+              f"{prefix}/models/phishguard-v1.meta.json",
+              f"{prefix}/extension/manifest.json",
+              f"{prefix}/scripts/smoke_local.py",
+          }
+          missing = sorted(required - names)
+          if missing:
+              raise SystemExit(f"release zip is missing: {missing}")
+          print(f"release zip ok: {len(names)} files")
+          PY
+
+      - name: Check requirements.lock is current
+        run: diff <(uv export --frozen --no-dev --no-emit-project --no-hashes --format requirements-txt | grep -Ev '^[[:space:]]*(#|$)') <(grep -Ev '^[[:space:]]*(#|$)' requirements.lock)
+
+  docker:
+    name: Build container image
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build image
+        run: docker build -t phishguard:ci .
+
+      - name: Smoke test container health
+        run: |
+          docker run -d --name pg-ci -e PHISHGUARD_ENV=development -p 8000:8000 phishguard:ci
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8000/health >/dev/null; then
+              docker logs pg-ci | tail -5
+              docker rm -f pg-ci
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs pg-ci
+          docker rm -f pg-ci
+          exit 1
